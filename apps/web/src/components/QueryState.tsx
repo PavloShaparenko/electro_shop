@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-
+import "./../styles/electro-shop.css";
 export function QueryState({
     isLoading,
     error,

@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import type { ProductCard as Product } from "../types/api";
 import { formatPrice } from "../utils";
-
+import "./../styles/electro-shop.css";
 export function ProductCard({ product }: { product: Product }) {
     return (
         <article className="product-card">
