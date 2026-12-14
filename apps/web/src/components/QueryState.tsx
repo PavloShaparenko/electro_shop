@@ -9,7 +9,32 @@ export function QueryState({
     error: Error | null;
     children: ReactNode;
 }) {
-    if (isLoading) return <p>Loading ...</p>;
-    if (error) return <p role="alert"> Error: {error.message}</p>;
+    if (isLoading) {
+        return (
+            <div
+                className="query-state query-state-loading"
+                role="status"
+                aria-live="polite"
+            >
+                <span className="loading-spinner" aria-hidden="true" />
+                <span>Loading your experience...</span>
+            </div>
+        );
+    }
+
+    if (error) {
+        return (
+            <div className="query-state query-state-error" role="alert">
+                <span className="query-state-icon" aria-hidden="true">
+                    !
+                </span>
+                <div>
+                    <strong>Something went wrong</strong>
+                    <p>{error.message}</p>
+                </div>
+            </div>
+        );
+    }
+
     return <>{children}</>;
 }

@@ -4,24 +4,57 @@ import { formatPrice } from "../utils";
 
 export function ProductCard({ product }: { product: Product }) {
     return (
-        <article>
-            <Link to={`/products/${product.slug}`}>
-                {product.imageUrl && (
-                    <img
-                        src={product.imageUrl}
-                        alt={product.name}
-                        width="160"
-                    ></img>
-                )}{" "}
-                <h3>{product.name}</h3>
-            </Link>
+        <article className="product-card">
+            <Link
+                to={`/products/${product.slug}`}
+                className="product-card-link"
+                aria-label={`View ${product.name}`}
+            >
+                <div className="product-card-media">
+                    {product.imageUrl ? (
+                        <img
+                            src={product.imageUrl}
+                            alt={product.name}
+                            loading="lazy"
+                        />
+                    ) : (
+                        <div
+                            className="product-card-placeholder"
+                            aria-hidden="true"
+                        >
+                            <span>ES</span>
+                        </div>
+                    )}
+                    <span
+                        className={`stock-badge ${product.inStock ? "is-in-stock" : "is-out-of-stock"}`}
+                    >
+                        <span className="stock-indicator" aria-hidden="true" />
+                        {product.inStock ? "In stock" : "Out of stock"}
+                    </span>
+                    <span className="product-card-open" aria-hidden="true">
+                        ↗
+                    </span>
+                </div>
 
-            {product.brand && <p>{product.brand.name}</p>}
-            <p>{formatPrice(product.price)}</p>
-            {product.oldPrice !== null && (
-                <del> {formatPrice(product.oldPrice)}</del>
-            )}
-            <p>{product.inStock ? "available" : "not available :("}</p>
+                <div className="product-card-body">
+                    {product.brand && (
+                        <span className="product-brand">
+                            {product.brand.name}
+                        </span>
+                    )}
+                    <h3>{product.name}</h3>
+                    <div className="product-card-pricing">
+                        <span className="product-price">
+                            {formatPrice(product.price)}
+                        </span>
+                        {product.oldPrice !== null && (
+                            <del className="product-old-price">
+                                {formatPrice(product.oldPrice)}
+                            </del>
+                        )}
+                    </div>
+                </div>
+            </Link>
         </article>
     );
 }
