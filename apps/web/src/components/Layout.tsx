@@ -4,6 +4,7 @@ import { useAuth } from "../auth/AuthContext";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../api/client";
 import type { CartResponse } from "../types/api";
+import "./../styles/electro-shop.css";
 
 export function Layout() {
     const { user, logout, isLoading } = useAuth();
@@ -27,66 +28,90 @@ export function Layout() {
         navigate("/");
     }
 
+    const cartCount = cart?.items.reduce((sum, item) => sum + item.qty, 0) ?? 0;
+
     return (
-        <>
-            <header>
-                <p>
-                    <Link to="/">Electro Shop</Link>
-                </p>
-                <nav>
-                    <Link to="/catalog">Catalog</Link>
-                    {" | "}
-                    <Link to="/cart">
-                        Cart (
-                        {cart?.items.reduce((sum, item) => sum + item.qty, 0) ??
-                            0}
-                        )
+        <div className="app-shell">
+            <header className="site-header">
+                <div className="header-inner">
+                    <Link
+                        to="/"
+                        className="brand"
+                        aria-label="Electro Shop home"
+                    >
+                        <span className="brand-mark" aria-hidden="true">
+                            E
+                        </span>
+                        <span className="brand-name">
+                            Electro <span>Shop</span>
+                        </span>
                     </Link>
-                    {" | "}
-                    {user ? (
-                        <>
-                            <Link to="/account/orders">My Orders</Link>
-                            {" | "}
-                            {user.role === "admin" && (
-                                <>
-                                    <Link to="/admin/products">Products</Link>
-                                    {" | "}
-                                    <Link to="/admin/orders">Orders</Link>
-                                    {" | "}
-                                </>
-                            )}
-                            <span>{user.name}</span>
-                            {" | "}
-                            <button
-                                type="button"
-                                onClick={() => void handleLogout()}
-                            >
-                                Exit
-                            </button>
-                        </>
-                    ) : (
-                        <>
-                            <Link to="/login">Login</Link>
-                            {" | "}
-                            <Link to="/register">Registration</Link>
-                        </>
-                    )}
-                </nav>
-                <form onSubmit={submitSearch}>
-                    <input
-                        value={query}
-                        onChange={(event) => setQuery(event.target.value)}
-                        placeholder="Search products"
-                    />
-                    <button type="submit">Find</button>
-                </form>
+
+                    <nav className="main-nav" aria-label="Main navigation">
+                        <Link to="/catalog">Catalog</Link>
+                        <Link to="/cart" className="cart-link">
+                            Cart <span className="cart-badge">{cartCount}</span>
+                        </Link>
+                    </nav>
+
+                    <form className="header-search" onSubmit={submitSearch}>
+                        <input
+                            value={query}
+                            onChange={(event) => setQuery(event.target.value)}
+                            placeholder="Search products..."
+                            aria-label="Search products"
+                        />
+                        <button type="submit">
+                            Search <span aria-hidden="true">↗</span>
+                        </button>
+                    </form>
+
+                    <nav
+                        className="account-nav"
+                        aria-label="Account navigation"
+                    >
+                        {user ? (
+                            <>
+                                <Link to="/account/orders">My Orders</Link>
+                                {user.role === "admin" && (
+                                    <>
+                                        <Link to="/admin/products">
+                                            Products
+                                        </Link>
+                                        <Link to="/admin/orders">Orders</Link>
+                                    </>
+                                )}
+                                <span className="user-label">{user.name}</span>
+                                <button
+                                    className="nav-logout"
+                                    type="button"
+                                    onClick={() => void handleLogout()}
+                                >
+                                    Exit
+                                </button>
+                            </>
+                        ) : (
+                            <>
+                                <Link to="/login">Login</Link>
+                                <Link to="/register" className="nav-action">
+                                    Create account
+                                </Link>
+                            </>
+                        )}
+                    </nav>
+                </div>
             </header>
-            <main>
+
+            <main className="site-main">
                 <Outlet />
             </main>
-            <footer>
-                <p>Electro Shop — basic version</p>
+
+            <footer className="site-footer">
+                <p>
+                    © {new Date().getFullYear()} Electro Shop{" "}
+                    <span aria-hidden="true">·</span> Technology, made simple.
+                </p>
             </footer>
-        </>
+        </div>
     );
 }
