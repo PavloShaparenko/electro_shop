@@ -2,7 +2,7 @@ import { useState, type FormEvent } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { api } from "../api/client";
 import type { Brand, Category } from "../types/api";
-
+import "./../styles/electro-shop.css";
 interface AdminProduct {
     id: number;
     name: string;

@@ -4,7 +4,7 @@ import { api } from "../api/client";
 import type { Category, ProductListResponse } from "../types/api";
 import { QueryState } from "../components/QueryState";
 import { ProductCard } from "../components/ProductCard";
-
+import "./../styles/electro-shop.css";
 export function HomePage() {
     const categories = useQuery({
         queryKey: ["categories"],

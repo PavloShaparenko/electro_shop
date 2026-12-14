@@ -5,7 +5,7 @@ import { api } from "../api/client";
 import type { Brand, Category, ProductListResponse } from "../types/api";
 import { QueryState } from "../components/QueryState";
 import { ProductCard } from "../components/ProductCard";
-
+import "./../styles/electro-shop.css";
 export function CatalogPage() {
     const [searchParams, setSearchParams] = useSearchParams();
     const queryString = useMemo(() => {
@@ -78,107 +78,182 @@ export function CatalogPage() {
     );
 
     return (
-        <>
-            <h1>Catalog</h1>
-            <form onSubmit={applyFilters}>
-                <label>
-                    Category{" "}
-                    <select
-                        value={category}
-                        onChange={(event) => setCategory(event.target.value)}
-                    >
-                        <option value="">All categories</option>
-                        {categories.data?.items.map((item) => (
-                            <option key={item.id} value={item.slug}>
-                                {item.name}
+        <section className="page-container catalog-page">
+            <div className="page-header catalog-page-header">
+                <div>
+                    <span className="eyebrow">FIND YOUR NEXT UPGRADE</span>
+                    <h1 className="page-title">Explore the catalog</h1>
+                    <p className="page-description">
+                        Discover carefully selected electronics, accessories and
+                        everyday essentials.
+                    </p>
+                </div>
+                <div className="catalog-header-mark" aria-hidden="true">
+                    <span>ES</span>
+                    <i />
+                </div>
+            </div>
+
+            <form
+                className="filter-panel catalog-filter-panel"
+                onSubmit={applyFilters}
+            >
+                <div className="filter-panel-heading">
+                    <div>
+                        <span className="section-kicker">
+                            REFINE YOUR SEARCH
+                        </span>
+                        <h2>Filters</h2>
+                    </div>
+                    <span className="filter-panel-caption">
+                        Find the right fit for you
+                    </span>
+                </div>
+                <div className="catalog-filter-grid">
+                    <label className="form-field">
+                        <span>Category</span>
+                        <select
+                            value={category}
+                            onChange={(event) =>
+                                setCategory(event.target.value)
+                            }
+                        >
+                            <option value="">All categories</option>
+                            {categories.data?.items.map((item) => (
+                                <option key={item.id} value={item.slug}>
+                                    {item.name}
+                                </option>
+                            ))}
+                        </select>
+                    </label>
+                    <label className="form-field">
+                        <span>Brand</span>
+                        <select
+                            value={brand}
+                            onChange={(event) => setBrand(event.target.value)}
+                        >
+                            <option value="">All brands</option>
+                            {brands.data?.items.map((item) => (
+                                <option key={item.id} value={item.slug}>
+                                    {item.name}
+                                </option>
+                            ))}
+                        </select>
+                    </label>
+                    <label className="form-field">
+                        <span>
+                            Minimum price <small>PLN</small>
+                        </span>
+                        <input
+                            type="number"
+                            min="0"
+                            step="0.01"
+                            value={minPrice}
+                            onChange={(event) =>
+                                setMinPrice(event.target.value)
+                            }
+                            placeholder="0.00"
+                        />
+                    </label>
+                    <label className="form-field">
+                        <span>
+                            Maximum price <small>PLN</small>
+                        </span>
+                        <input
+                            type="number"
+                            min="0"
+                            step="0.01"
+                            value={maxPrice}
+                            onChange={(event) =>
+                                setMaxPrice(event.target.value)
+                            }
+                            placeholder="Any price"
+                        />
+                    </label>
+                    <label className="form-field">
+                        <span>Availability</span>
+                        <select
+                            value={inStock}
+                            onChange={(event) => setInStock(event.target.value)}
+                        >
+                            <option value="">Any availability</option>
+                            <option value="1">In stock</option>
+                            <option value="0">Out of stock</option>
+                        </select>
+                    </label>
+                    <label className="form-field">
+                        <span>Sort by</span>
+                        <select
+                            value={sort}
+                            onChange={(event) => setSort(event.target.value)}
+                        >
+                            <option value="new">Newest first</option>
+                            <option value="price_asc">
+                                Price: Low to high
                             </option>
-                        ))}
-                    </select>
-                </label>{" "}
-                <label>
-                    Brand{" "}
-                    <select
-                        value={brand}
-                        onChange={(event) => setBrand(event.target.value)}
-                    >
-                        <option value="">All brands</option>
-                        {brands.data?.items.map((item) => (
-                            <option key={item.id} value={item.slug}>
-                                {item.name}
+                            <option value="price_desc">
+                                Price: High to low
                             </option>
-                        ))}
-                    </select>
-                </label>{" "}
-                <label>
-                    Min price{" "}
-                    <input
-                        type="number"
-                        min="0"
-                        step="0.01"
-                        value={minPrice}
-                        onChange={(event) => setMinPrice(event.target.value)}
-                    />
-                </label>{" "}
-                <label>
-                    Max price{" "}
-                    <input
-                        type="number"
-                        min="0"
-                        step="0.01"
-                        value={maxPrice}
-                        onChange={(event) => setMaxPrice(event.target.value)}
-                    />
-                </label>{" "}
-                <label>
-                    Stock{" "}
-                    <select
-                        value={inStock}
-                        onChange={(event) => setInStock(event.target.value)}
-                    >
-                        <option value="">Any</option>
-                        <option value="1">In stock</option>
-                        <option value="0">Out of stock</option>
-                    </select>
-                </label>{" "}
-                <label>
-                    Sort by{" "}
-                    <select
-                        value={sort}
-                        onChange={(event) => setSort(event.target.value)}
-                    >
-                        <option value="new">Newest first</option>
-                        <option value="price_asc">Price: Low to high</option>
-                        <option value="price_desc">Price: High to low</option>
-                    </select>
-                </label>{" "}
-                <button type="submit">Apply</button>
+                        </select>
+                    </label>
+                </div>
+                <div className="catalog-filter-actions">
+                    <span>Prices shown in Polish złoty (PLN)</span>
+                    <button className="button-primary" type="submit">
+                        Apply filters <span aria-hidden="true">↗</span>
+                    </button>
+                </div>
             </form>
+
             <QueryState isLoading={products.isLoading} error={products.error}>
-                <p>Found: {products.data?.total ?? 0}</p>
-                <section>
-                    {products.data?.items.map((product) => (
-                        <ProductCard key={product.id} product={product} />
-                    ))}
-                </section>
-                {products.data?.items.length === 0 && <p>No products found.</p>}
-                <p>
+                <div className="catalog-results-heading">
+                    <div>
+                        <span className="section-kicker">THE COLLECTION</span>
+                        <h2>Available products</h2>
+                    </div>
+                    <span className="catalog-result-count">
+                        <strong>{products.data?.total ?? 0}</strong> products
+                        found
+                    </span>
+                </div>
+                {products.data?.items.length ? (
+                    <section className="product-grid catalog-product-grid">
+                        {products.data.items.map((product) => (
+                            <ProductCard key={product.id} product={product} />
+                        ))}
+                    </section>
+                ) : (
+                    <div className="empty-state catalog-empty-state">
+                        <span className="empty-state-icon" aria-hidden="true">
+                            ⌕
+                        </span>
+                        <h2>No products found</h2>
+                        <p>Try changing your filters to see more products.</p>
+                    </div>
+                )}
+                <div className="catalog-pagination">
                     <button
+                        className="button-secondary"
                         type="button"
                         disabled={currentPage <= 1}
                         onClick={() => changePage(currentPage - 1)}
                     >
-                        Back
-                    </button>{" "}
-                    Page {currentPage} of {totalPages}{" "}
+                        <span aria-hidden="true">←</span> Previous
+                    </button>
+                    <span>
+                        Page <strong>{currentPage}</strong> of{" "}
+                        <strong>{totalPages}</strong>
+                    </span>
                     <button
+                        className="button-secondary"
                         type="button"
                         disabled={currentPage >= totalPages}
                         onClick={() => changePage(currentPage + 1)}
                     >
-                        Next
+                        Next <span aria-hidden="true">→</span>
                     </button>
-                </p>
+                </div>
             </QueryState>
-        </>
+        </section>
     );
 }
