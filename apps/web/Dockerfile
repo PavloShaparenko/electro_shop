@@ -13,7 +13,7 @@ RUN npm run build
 # --- Stage 2: Serve the app ---
 FROM nginx:alpine AS runner
 
-COPY apps/nginx/default.conf /etc/nginx/conf.d/default.conf
+COPY nginx/default.conf /etc/nginx/conf.d/default.conf
 COPY --from=builder /app/dist /usr/share/nginx/html
 
 EXPOSE 80
