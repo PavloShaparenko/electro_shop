@@ -497,7 +497,7 @@ export async function getProductDetailDb(slug: string) {
 
     const variants = variantsResult.rows;
 
-    const variantIds = variants.map((item) => item.id);
+    const variantIds = variants.map((item) => Number(item.id));
 
     // VARIANT ATTRIBUTES
 
@@ -581,7 +581,7 @@ export async function getProductDetailDb(slug: string) {
     );
 
     return {
-        id: product.id,
+        id: Number(product.id),
         slug: product.slug,
         name: product.name,
         description: product.description,
@@ -589,14 +589,15 @@ export async function getProductDetailDb(slug: string) {
         categorySlug: product.category_slug,
 
         images: images.map((image) => ({
-            id: image.id,
+            id: Number(image.id),
             url: image.url,
             alt: image.alt,
-            variantId: image.variant_id,
+            variantId:
+                image.variant_id === null ? null : Number(image.variant_id),
         })),
 
         variants: variants.map((variant) => ({
-            id: variant.id,
+            id: Number(variant.id),
             sku: variant.sku,
             price: Number(variant.price),
             oldPrice:
@@ -605,11 +606,18 @@ export async function getProductDetailDb(slug: string) {
             isDefault: variant.is_default,
 
             imageUrl:
-                images.find((image) => image.variant_id === variant.id)?.url ??
+                images.find(
+                    (image) =>
+                        image.variant_id !== null &&
+                        Number(image.variant_id) === Number(variant.id),
+                )?.url ??
                 null,
 
             attributes: variantAttributes
-                .filter((attribute) => attribute.variant_id === variant.id)
+                .filter(
+                    (attribute) =>
+                        Number(attribute.variant_id) === Number(variant.id),
+                )
                 .map((attribute) => ({
                     slug: attribute.slug,
                     name: attribute.name,
