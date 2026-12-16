@@ -40,7 +40,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         () =>
             subscribeToSessionExpiration(() => {
                 setUser(null);
-                queryClient.clear();
+                queryClient.removeQueries({ queryKey: ["my-orders"] });
+                queryClient.removeQueries({ queryKey: ["my-order"] });
+                queryClient.removeQueries({ queryKey: ["admin-orders"] });
+                void queryClient.invalidateQueries({ queryKey: ["cart"] });
             }),
         [queryClient],
     );

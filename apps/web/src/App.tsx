@@ -20,13 +20,13 @@ export function App() {
     return (
         <Routes>
             <Route element={<Layout />}>
-                //layout - wrapper component for all routes. it contains header,
-                footer and main content.
+                {/* layout - wrapper component for all routes. it contains header,
+                footer and main content. */}
                 <Route index element={<HomePage />} />
-                // index - default route
+                {/* index - default route */}
                 <Route path="catalog" element={<CatalogPage />} />
-                //path - search for the route. element - component to render
-                when the route is matched.
+                {/* path - search for the route. element - component to render
+                when the route is matched. */}
                 <Route path="search" element={<SearchPage />} />
                 <Route path="products/:slug" element={<ProductPage />} />
                 <Route path="cart" element={<CartPage />} />
@@ -67,8 +67,8 @@ export function App() {
                     }
                 />
                 <Route path="*" element={<Navigate to="/" replace />} />
-                // * - other routes . replace - deleting the previous not real
-                route.
+                {/* * - other routes . replace - deleting the previous not real
+                route. */}
             </Route>
         </Routes>
     );

@@ -12,9 +12,7 @@ export function setAccessToken(token: string | null): void {
     accessToken = token;
 }
 
-export function subscribeToSessionExpiration(
-    handler: () => void,
-): () => void {
+export function subscribeToSessionExpiration(handler: () => void): () => void {
     sessionExpiredHandler = handler;
     return () => {
         if (sessionExpiredHandler === handler) sessionExpiredHandler = null;
@@ -49,7 +47,9 @@ async function readError(response: Response): Promise<ApiError> {
     return new ApiError(message, response.status, code);
 }
 
-async function refreshSession(): Promise<AuthResponse | null> {
+async function refreshSession(
+    notifyExpired = true,
+): Promise<AuthResponse | null> {
     if (!refreshPromise) {
         refreshPromise = (async () => {
             //we start function immediately after defining it. IIFE (Immediately Invoked Function Expression) - (...)().
@@ -62,7 +62,10 @@ async function refreshSession(): Promise<AuthResponse | null> {
                 if (!response.ok) {
                     if (response.status === 401) {
                         setAccessToken(null);
-                        sessionExpiredHandler?.();
+                        if (notifyExpired) {
+                            //we dont want to notify user about session expiration when restoring session on page load.
+                            sessionExpiredHandler?.();
+                        }
                     }
                     return null;
                 }
@@ -80,7 +83,7 @@ async function refreshSession(): Promise<AuthResponse | null> {
 }
 
 export async function restoreSession(): Promise<AuthResponse | null> {
-    return refreshSession();
+    return refreshSession(false); //we dont want to notify user about session expiration when restoring session on page load.
 }
 
 export async function apiRequest<T>( //generic

@@ -1,4 +1,4 @@
-# Pumba Services / Electro Shop
+# Electro Shop
 
 Electronics webshop with a React frontend and PostgreSQL API.
 
