@@ -1,7 +1,7 @@
 const currency = import.meta.env.VITE_CURRENCY || "PLN";
 
 export function formatPrice(value: number): string {
-    return new Intl.NumberFormat("pl-PL", {
+    return new Intl.NumberFormat("en-GB", {
         style: "currency",
         currency,
         maximumFractionDigits: 2,
@@ -9,7 +9,7 @@ export function formatPrice(value: number): string {
 }
 
 export function formatDate(value: string): string {
-    return new Intl.DateTimeFormat("pl-PL", {
+    return new Intl.DateTimeFormat("en-GB", {
         dateStyle: "medium",
         timeStyle: "short",
     }).format(new Date(value));

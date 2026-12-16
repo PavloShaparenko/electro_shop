@@ -294,7 +294,7 @@ ON CONFLICT (variant_id, attribute_id) DO UPDATE SET
 -- =========================================
 
 INSERT INTO attribute_options (attribute_id, label, slug, sort_order)
-SELECT a.id, 'Srebrny', 'silver', 4
+SELECT a.id, 'Silver', 'silver', 4
 FROM attributes a
 WHERE a.slug = 'color'
 ON CONFLICT (attribute_id, slug) DO NOTHING;

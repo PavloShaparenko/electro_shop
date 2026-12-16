@@ -34,7 +34,8 @@ Electronics webshop with a React frontend and PostgreSQL API.
   │ ├── 1797025163000_add-is-active-to-brands.js
   │ ├── 1797029403000_remove-carts-session-id.js
   │ ├── 1797029500000_add-assembling-order-status.js
-  │ └── 1797029600000_allow-non-enum-product-attributes.js
+  │ ├── 1797029600000_allow-non-enum-product-attributes.js
+  │ └── 1797029700000_translate-catalog-labels-to-english.js
   │
   ├── seeds/
   │ └── seed_catalog.sql
@@ -196,7 +197,7 @@ Apply migrations from the API package:
 
 ```powershell
 cd apps/api
-npm run migrate
+npm run migrate -- up
 ```
 
 Load example catalog data from the project root or API package:
@@ -242,6 +243,12 @@ The repository includes a Docker Compose deployment with PostgreSQL 17, the Node
 docker compose --env-file .env.docker up --build
 ```
 
+Apply database migrations:
+
+```powershell
+docker compose --env-file .env.docker run --rm api npm run migrate -- up
+```
+
 Open `http://localhost`. Nginx serves the React build and forwards `/api/*` requests to the API container.
 
 The stack uses the persistent `pg_data` volume. Stop it with:
@@ -266,7 +273,7 @@ npm run db:seed
 Database migrations:
 
 ```powershell
-npm run migrate --prefix apps/api
+npm run migrate --prefix apps/api -- up
 npm run migrate:down --prefix apps/api
 ```
 
@@ -279,3 +286,5 @@ npm run migrate:down --prefix apps/api
 - Added migrations for active brands, cart-session cleanup, assembling order status and non-enum product attributes.
 - Added `apps/api/src/scripts/seedCatalog.ts` and the root `db:seed` command.
 - Added `electro-shop.css` and retained `electro-shop-old.css` as legacy styling.
+- Translated catalog categories, attributes and option labels to English, including existing databases.
+- Switched displayed currency and date formatting to the English locale.

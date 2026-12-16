@@ -198,7 +198,7 @@ export function CatalogPage() {
                     </label>
                 </div>
                 <div className="catalog-filter-actions">
-                    <span>Prices shown in Polish złoty (PLN)</span>
+                    <span>Prices shown in PLN</span>
                     <button className="button-primary" type="submit">
                         Apply filters <span aria-hidden="true">↗</span>
                     </button>
