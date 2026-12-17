@@ -46,6 +46,8 @@ services:
             - api
         ports:
             - "80:80"
+        volumes:
+            - ./storage/images:/var/www/media:ro
 
 volumes:
     pg_data:

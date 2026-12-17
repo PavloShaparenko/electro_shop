@@ -4,3 +4,4 @@
 **/.env
 **/.env.*
 **/*.http
+**/storage

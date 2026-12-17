@@ -3,3 +3,4 @@ apps/api/test.http
 dist/
 .env
 .env.*
+storage/
