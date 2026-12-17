@@ -6,141 +6,132 @@ Electronics webshop with a React frontend and PostgreSQL API.
 
 ## Structure
 
-- `apps/web` - React + Vite frontend
-- `apps/api` - Node.js + TypeScript API
-- `apps/api/migrations` - database migrations
-- `apps/api/seeds/seed_catalog.sql` - example catalog data
-- `apps/api/test.http` - sample API requests
-- `docker-compose.yml` - PostgreSQL, API and Nginx deployment
-- `nginx/default.conf` - SPA routing and API reverse proxy
+```text
+.
+├── apps/
+│   ├── api/                              # Node.js + TypeScript API
+│   │   ├── migrations/                   # Database migrations
+│   │   │   ├── 1794399929139_create-initial-schema.js
+│   │   │   ├── 1794461883836_creating-basic-tables.js
+│   │   │   ├── 1794516235369_creating-brands-and-categories-and-attributes.js
+│   │   │   ├── 1794571915355_creating-products-table-and-environment.js
+│   │   │   ├── 1794577058527_creating-addresses-and-wishlists.js
+│   │   │   ├── 1795532938888_creating-orders.js
+│   │   │   ├── 1795535959817_creating-categories.js
+│   │   │   ├── 1796070347061_update-users.js
+│   │   │   ├── 1796075580000_add-guest-cart-columns.js
+│   │   │   ├── 1797025163000_add-is-active-to-brands.js
+│   │   │   ├── 1797029403000_remove-carts-session-id.js
+│   │   │   ├── 1797029500000_add-assembling-order-status.js
+│   │   │   ├── 1797029600000_allow-non-enum-product-attributes.js
+│   │   │   └── 1797029700000_translate-catalog-labels-to-english.js
+│   │   ├── seeds/
+│   │   │   └── seed_catalog.sql
+│   │   ├── src/
+│   │   │   ├── config/
+│   │   │   │   └── env.ts
+│   │   │   ├── db/
+│   │   │   │   ├── carts.ts
+│   │   │   │   ├── catalog.ts
+│   │   │   │   ├── categories.ts
+│   │   │   │   ├── health.ts
+│   │   │   │   ├── refreshSessions.ts
+│   │   │   │   └── users.ts
+│   │   │   ├── domain/
+│   │   │   │   ├── orderStatus.ts
+│   │   │   │   ├── password.ts
+│   │   │   │   └── tokens.ts
+│   │   │   ├── errors/
+│   │   │   │   └── AppError.ts
+│   │   │   ├── http/
+│   │   │   │   ├── handlers/
+│   │   │   │   │   ├── catalog.ts
+│   │   │   │   │   ├── categories.ts
+│   │   │   │   │   └── health.ts
+│   │   │   │   ├── middlewares/
+│   │   │   │   │   ├── authRequired.ts
+│   │   │   │   │   └── parseJson.ts
+│   │   │   │   ├── routes/
+│   │   │   │   │   ├── admin.ts
+│   │   │   │   │   ├── auth.ts
+│   │   │   │   │   ├── cart.ts
+│   │   │   │   │   ├── catalog.ts
+│   │   │   │   │   ├── me.ts
+│   │   │   │   │   └── orders.ts
+│   │   │   │   ├── cookies.ts
+│   │   │   │   ├── cors.ts
+│   │   │   │   ├── errorHandler.ts
+│   │   │   │   ├── pipeline.ts
+│   │   │   │   ├── router.ts
+│   │   │   │   ├── server.ts
+│   │   │   │   └── types.ts
+│   │   │   ├── scripts/
+│   │   │   │   └── seedCatalog.ts
+│   │   │   ├── services/
+│   │   │   │   ├── adminService.ts
+│   │   │   │   ├── authService.ts
+│   │   │   │   ├── cartService.ts
+│   │   │   │   ├── catalogService.ts
+│   │   │   │   ├── categoryService.ts
+│   │   │   │   ├── orderService.ts
+│   │   │   │   └── pool.ts
+│   │   │   └── server.ts
+│   │   ├── Dockerfile
+│   │   ├── package.json
+│   │   ├── package-lock.json
+│   │   ├── test.http
+│   │   └── tsconfig.json
+│   └── web/                              # React + Vite frontend
+│       ├── src/
+│       │   ├── api/client.ts
+│       │   ├── auth/AuthContext.tsx
+│       │   ├── components/
+│       │   │   ├── Layout.tsx
+│       │   │   ├── ProductCard.tsx
+│       │   │   ├── QueryState.tsx
+│       │   │   └── RouteGuards.tsx
+│       │   ├── pages/
+│       │   │   ├── AccountOrdersPage.tsx
+│       │   │   ├── AdminOrdersPage.tsx
+│       │   │   ├── AdminProductsPage.tsx
+│       │   │   ├── AuthPages.tsx
+│       │   │   ├── CartPage.tsx
+│       │   │   ├── CatalogPage.tsx
+│       │   │   ├── CheckoutPage.tsx
+│       │   │   ├── HomePage.tsx
+│       │   │   ├── OrderSuccessPage.tsx
+│       │   │   ├── ProductPage.tsx
+│       │   │   └── SearchPage.tsx
+│       │   ├── styles/electro-shop.css
+│       │   ├── types/api.ts
+│       │   ├── App.tsx
+│       │   ├── main.tsx
+│       │   ├── utils.ts
+│       │   └── vite-env.d.ts
+│       ├── Dockerfile
+│       ├── index.html
+│       ├── package.json
+│       ├── package-lock.json
+│       ├── tsconfig.json
+│       ├── tsconfig.node.json
+│       └── vite.config.ts
+├── tools/
+│   └── catalog-etl/                      # Icecat catalog import tool
+│       ├── src/01-sync-index.ts
+│       ├── package.json
+│       ├── package-lock.json
+│       └── tsconfig.json
+├── nginx/
+│   └── default.conf                      # SPA routing and API proxy
+├── .dockerignore
+├── .gitignore
+├── docker-compose.yml
+├── package.json
+├── package-lock.json
+└── README.md
+```
 
-- apps/api/
-  ├── .env
-  ├── package.json
-  ├── package-lock.json
-  ├── tsconfig.json
-  ├── test.http
-  │
-  ├── migrations/
-  │ ├── 1794399929139_create-initial-schema.js
-  │ ├── 1794461883836_creating-basic-tables.js
-  │ ├── 1794516235369_creating-brands-and-categories-and-attributes.js
-  │ ├── 1794571915355_creating-products-table-and-environment.js
-  │ ├── 1794577058527_creating-addresses-and-wishlists.js
-  │ ├── 1795532938888_creating-orders.js
-  │ ├── 1795535959817_creating-categories.js
-  │ ├── 1796070347061_update-users.js
-  │ ├── 1796075580000_add-guest-cart-columns.js
-  │ ├── 1797025163000_add-is-active-to-brands.js
-  │ ├── 1797029403000_remove-carts-session-id.js
-  │ ├── 1797029500000_add-assembling-order-status.js
-  │ ├── 1797029600000_allow-non-enum-product-attributes.js
-  │ └── 1797029700000_translate-catalog-labels-to-english.js
-  │
-  ├── seeds/
-  │ └── seed_catalog.sql
-  │
-  └── src/
-  ├── server.ts
-  │
-  ├── config/
-  │ └── env.ts
-  │
-  ├── db/
-  │ ├── carts.ts
-  │ ├── catalog.ts
-  │ ├── categories.ts
-  │ ├── health.ts
-  │ ├── refreshSessions.ts
-  │ └── users.ts
-  │
-  ├── domain/
-  │ ├── orderStatus.ts
-  │ ├── password.ts
-  │ └── tokens.ts
-  │
-  ├── errors/
-  │ └── AppError.ts
-  │
-  ├── http/
-  │ ├── cookies.ts
-  │ ├── cors.ts
-  │ ├── errorHandler.ts
-  │ ├── pipeline.ts
-  │ ├── router.ts
-  │ ├── server.ts
-  │ ├── types.ts
-  │ │
-  │ ├── handlers/
-  │ │ ├── catalog.ts
-  │ │ ├── categories.ts
-  │ │ └── health.ts
-  │ │
-  │ ├── middlewares/
-  │ │ ├── authRequired.ts
-  │ │ └── parseJson.ts
-  │ │
-  │ └── routes/
-  │ ├── admin.ts
-  │ ├── auth.ts
-  │ ├── cart.ts
-  │ ├── catalog.ts
-  │ ├── me.ts
-  │ └── orders.ts
-  │
-  ├── services/
-  │ ├── adminService.ts
-  │ ├── authService.ts
-  │ ├── cartService.ts
-  │ ├── catalogService.ts
-  │ ├── categoryService.ts
-  │ ├── orderService.ts
-  │ └── pool.ts
-  │
-  └── scripts/
-  └── seedCatalog.ts
-
-- apps/web/
-  ├── index.html
-  ├── package.json
-  ├── package-lock.json
-  ├── tsconfig.json
-  ├── tsconfig.node.json
-  ├── vite.config.ts
-  │
-  └── src/
-  ├── .env
-  ├── App.tsx
-  ├── main.tsx
-  ├── utils.ts
-  ├── vite-env.d.ts
-  │
-  ├── api/
-  │ └── client.ts
-  ├── auth/
-  │ └── AuthContext.tsx
-  ├── components/
-  │ ├── Layout.tsx
-  │ ├── ProductCard.tsx
-  │ ├── QueryState.tsx
-  │ └── RouteGuards.tsx
-  ├── pages/
-  │ ├── AccountOrdersPage.tsx
-  │ ├── AdminOrdersPage.tsx
-  │ ├── AdminProductsPage.tsx
-  │ ├── AuthPages.tsx
-  │ ├── CartPage.tsx
-  │ ├── CatalogPage.tsx
-  │ ├── CheckoutPage.tsx
-  │ ├── HomePage.tsx
-  │ ├── OrderSuccessPage.tsx
-  │ ├── ProductPage.tsx
-  │ └── SearchPage.tsx
-  ├── styles/
-  │ ├── electro-shop.css
-  │ └── electro-shop-old.css
-  └── types/
-  └── api.ts
+Local environment files, dependencies, build output and generated catalog data are not shown.
 
 ## Requirements
 
