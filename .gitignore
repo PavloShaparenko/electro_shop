@@ -5,3 +5,5 @@ dist/
 .env.*
 storage/
 backup_before_import
+backup_before_import.sql
+SECURITY-REVIEW.md
