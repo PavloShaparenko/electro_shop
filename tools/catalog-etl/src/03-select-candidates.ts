@@ -132,6 +132,17 @@ async function main() {
         const supplierId = col(cols, idx, "supplier_id");
         if (!productId || !modelName || !supplierId) continue;
 
+        // We filter out outdated models (auto-increment ID < 90M — releases until ~2021)
+        if (Number(productId) < 90_000_000) continue;
+
+        // In the headphones category, we exclude VR headsets
+        if (
+            categorySlug === "headphones" &&
+            /\b(vr|vive|oculus|quest|pico|virtual reality)\b/i.test(modelName)
+        ) {
+            continue;
+        }
+
         const views = Number(col(cols, idx, "product_view")) || 0;
         const pool = pools.get(catId)!;
         pool.push({
@@ -206,6 +217,27 @@ async function main() {
                     picked.push(cand);
                     progress = true;
                     break;
+                }
+            }
+        }
+
+        if (picked.length < perCategory) {
+            for (const pool of subPools) {
+                for (const cand of pool) {
+                    if (picked.length >= perCategory) break;
+                    const family = modelFamilyKey(
+                        cand.supplierId,
+                        cand.modelName,
+                    );
+                    if (
+                        seenProductIds.has(cand.productId) ||
+                        seenFamilies.has(family)
+                    ) {
+                        continue;
+                    }
+                    seenProductIds.add(cand.productId);
+                    seenFamilies.add(family);
+                    picked.push(cand);
                 }
             }
         }
