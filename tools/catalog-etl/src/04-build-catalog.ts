@@ -53,8 +53,8 @@ const SHOPNAME = process.env.ICECAT_USERNAME;
 if (!SHOPNAME)
     throw new Error("Missing ICECAT_USERNAME in tools/catalog-etl/.env");
 
-// Справочник атрибутов (существующие слаги из миграции 1795535959817 сохранены 1-в-1;
-// новые слаги строго в kebab-case для совместимости с catalogService.ts)
+// Attribute reference (existing slugs from migration 1795535959817 are preserved 1-to-1;
+// new slugs are strictly in kebab-case for compatibility with catalogService.ts)
 export const ATTRIBUTE_DEFS: Record<
     string,
     Omit<AttributeDef, "isFilter" | "isVariant">
@@ -128,9 +128,33 @@ export const ATTRIBUTE_DEFS: Record<
     },
     os: { slug: "os", name: "Operating system", type: "string", unit: null },
     weight: { slug: "weight", name: "Weight", type: "string", unit: null },
+
+    interface: {
+        slug: "interface",
+        name: "Interface",
+        type: "string",
+        unit: null,
+    },
+    "form-factor": {
+        slug: "form-factor",
+        name: "Form factor",
+        type: "string",
+        unit: null,
+    },
+    "fast-charging": {
+        slug: "fast-charging",
+        name: "Fast charging",
+        type: "boolean",
+        unit: null,
+    },
+    "ethernet-lan": {
+        slug: "ethernet-lan",
+        name: "Ethernet LAN",
+        type: "boolean",
+        unit: null,
+    },
 };
 
-// Какие атрибуты привязаны к категориям (учитываем существующие is_variant из миграции)
 export const CATEGORY_ATTR_LINKS: Record<
     string,
     { slug: string; isFilter: boolean; isVariant: boolean }[]
@@ -181,6 +205,7 @@ export const CATEGORY_ATTR_LINKS: Record<
     chargers: [
         { slug: "connector", isFilter: true, isVariant: false },
         { slug: "wattage", isFilter: true, isVariant: true },
+        { slug: "fast-charging", isFilter: true, isVariant: false },
         { slug: "weight", isFilter: false, isVariant: false },
     ],
     monitors: [
@@ -207,10 +232,15 @@ export const CATEGORY_ATTR_LINKS: Record<
     ],
     components: [
         { slug: "component-type", isFilter: true, isVariant: false },
+        { slug: "interface", isFilter: false, isVariant: false },
+        { slug: "form-factor", isFilter: false, isVariant: false },
+        { slug: "storage", isFilter: false, isVariant: false },
+        { slug: "ram", isFilter: false, isVariant: false },
         { slug: "weight", isFilter: false, isVariant: false },
     ],
     networking: [
         { slug: "wifi-standard", isFilter: true, isVariant: false },
+        { slug: "ethernet-lan", isFilter: true, isVariant: false },
         { slug: "color", isFilter: true, isVariant: true },
         { slug: "weight", isFilter: false, isVariant: false },
     ],
@@ -227,6 +257,36 @@ function toSlug(input: string, maxLen = 110): string {
         .slice(0, maxLen)
         .replace(/-+$/g, "");
     return clean || "item";
+}
+
+function cleanDisplayName(
+    brandName: string,
+    prodName: string,
+    rawTitle: string,
+): string {
+    if (rawTitle.length <= 58) return rawTitle;
+
+    const cutMatch = rawTitle.match(
+        /\s+(?:\d+(?:[.,]\d+)?\s*(?:cm|mm|in\b|"|''|cd\/m)|(?:Dual SIM|Single SIM|Office|Universal|Head-band|In-ear|On-ear|USB Type-C|Android|Windows)\b)/i,
+    );
+    let candidate =
+        cutMatch && cutMatch.index && cutMatch.index >= 12
+            ? rawTitle.slice(0, cutMatch.index).trim()
+            : rawTitle;
+
+    if (candidate.length > 72) {
+        const sliced = candidate.slice(0, 72);
+        const lastSpace = sliced.lastIndexOf(" ");
+        candidate = (lastSpace > 20 ? sliced.slice(0, lastSpace) : sliced).trim();
+    }
+
+    if (candidate.length < 8 && prodName) {
+        candidate = prodName.toLowerCase().startsWith(brandName.toLowerCase())
+            ? prodName
+            : `${brandName} ${prodName}`;
+    }
+
+    return candidate.replace(/[-–,/]+$/, "").trim();
 }
 
 function stripHtml(text: string): string {
@@ -284,7 +344,6 @@ async function downloadAndConvertImage(
     if (buffer.byteLength === 0 || buffer.byteLength > 15 * 1024 * 1024)
         return false;
 
-    // Реальная проверка декодером (отсекает HTML-заглушки и битые файлы)
     const meta = await sharp(buffer).metadata();
     if (!meta.format || (meta.width ?? 0) < 250 || (meta.height ?? 0) < 250) {
         return false;
@@ -669,13 +728,46 @@ function extractAttributes(
                     isVariant: link.isVariant,
                     valueText: w.slice(0, 60),
                 });
+        } else if (s === "interface") {
+            const val = getFeature(fmap, [
+                "interface",
+                "device interface",
+                "motherboard chipset",
+                "processor socket",
+            ]);
+            if (val)
+                out.push({
+                    slug: s,
+                    isVariant: link.isVariant,
+                    valueText: val.slice(0, 120),
+                });
+        } else if (s === "form-factor") {
+            const val = getFeature(fmap, [
+                "ssd form factor",
+                "motherboard form factor",
+                "memory form factor",
+                "power supply unit (psu) form factor",
+            ]);
+            if (val)
+                out.push({
+                    slug: s,
+                    isVariant: link.isVariant,
+                    valueText: val.slice(0, 80),
+                });
+        } else if (s === "fast-charging") {
+            const b = parseYesNo(getFeature(fmap, ["fast charging"]));
+            if (b !== undefined)
+                out.push({ slug: s, isVariant: link.isVariant, valueBool: b });
+        } else if (s === "ethernet-lan") {
+            const b = parseYesNo(getFeature(fmap, ["ethernet lan"]));
+            if (b !== undefined)
+                out.push({ slug: s, isVariant: link.isVariant, valueBool: b });
         }
     }
 
     return out;
 }
 
-// Прозрачная детерминированная демонстрационная цена (PLN) в границах категории
 function computeDemoPricing(
     icecatId: string,
     cat: CategoryMapping,
@@ -688,7 +780,7 @@ function computeDemoPricing(
     const raw =
         cat.demoPricePln.min +
         ratio * (cat.demoPricePln.max - cat.demoPricePln.min);
-    const price = Math.max(49, Math.round(raw / 50) * 50 - 1); // напр. 1249, 2499
+    const price = Math.max(49, Math.round(raw / 50) * 50 - 1);
     const hasDiscount = hash % 3 === 0;
     const oldPrice = hasDiscount
         ? Math.round((price * 1.12) / 50) * 50 - 1
@@ -738,7 +830,7 @@ async function main() {
 
             const rawTitle = String(info.Title).trim();
             const prodName = String(info.ProductName ?? "").trim();
-            const displayName =
+            const slugBase =
                 rawTitle.length <= 85
                     ? rawTitle
                     : prodName.length >= 6
@@ -749,8 +841,13 @@ async function main() {
                             : `${brandName} ${prodName}`
                         ).slice(0, 120)
                       : rawTitle.slice(0, 85).trim();
+            const displayName = cleanDisplayName(
+                brandName,
+                prodName,
+                rawTitle,
+            );
 
-            let slug = toSlug(displayName, 95);
+            let slug = toSlug(slugBase, 95);
             if (usedSlugs.has(slug)) {
                 slug = toSlug(`${slug}-${cand.productId}`, 110);
             }
@@ -777,7 +874,6 @@ async function main() {
                 rawTitle;
             const description = stripHtml(String(descRaw)).slice(0, 2000);
 
-            // Собираем до 3 уникальных URL фото (главное + галерея)
             const candidateUrls: string[] = [];
             const addUrl = (u?: unknown) => {
                 if (
@@ -810,9 +906,7 @@ async function main() {
                             sortOrder: images.length,
                         });
                     }
-                } catch {
-                    // Пропускаем битое доп. фото, пробуем следующее
-                }
+                } catch {}
             }
 
             if (images.length === 0) {
