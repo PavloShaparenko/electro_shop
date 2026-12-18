@@ -145,11 +145,8 @@ export async function getCartItemsDb(
         SELECT pi.url
         FROM product_images pi
 
-        WHERE pi.product_id = p.id
-          AND (
-            pi.variant_id = pv.id
-            OR pi.variant_id IS NULL
-          )
+        WHERE (pi.product_id = p.id AND pi.variant_id IS NULL)
+          OR pi.variant_id = pv.id
 
         ORDER BY
           CASE

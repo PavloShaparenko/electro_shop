@@ -99,6 +99,33 @@ export async function getCategoryDefinitionDb(
         ) AS items
         FROM attribute_options ao
         WHERE ao.attribute_id = a.id
+          AND (
+            (
+              ca.is_variant = FALSE
+              AND EXISTS (
+                SELECT 1
+                FROM product_attribute_values pav
+                JOIN products p ON p.id = pav.product_id
+                WHERE p.category_id = c.id
+                  AND p.status = 'active'
+                  AND pav.attribute_id = a.id
+                  AND pav.option_id = ao.id
+              )
+            )
+            OR (
+              ca.is_variant = TRUE
+              AND EXISTS (
+                SELECT 1
+                FROM variant_attribute_values vav
+                JOIN product_variants pv ON pv.id = vav.variant_id
+                JOIN products p ON p.id = pv.product_id
+                WHERE p.category_id = c.id
+                  AND p.status = 'active'
+                  AND vav.attribute_id = a.id
+                  AND vav.option_id = ao.id
+              )
+            )
+          )
       ) options ON TRUE
 
       WHERE c.slug = $1
@@ -610,8 +637,7 @@ export async function getProductDetailDb(slug: string) {
                     (image) =>
                         image.variant_id !== null &&
                         Number(image.variant_id) === Number(variant.id),
-                )?.url ??
-                null,
+                )?.url ?? null,
 
             attributes: variantAttributes
                 .filter(
