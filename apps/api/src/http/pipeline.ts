@@ -4,7 +4,7 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 
 import AppError from "../errors/AppError";
 
-import { applyCors } from "./cors";
+import { applyCors, assertAllowedOrigin } from "./cors";
 import { findRoute } from "./router";
 import { handleHttpError } from "./errorHandler";
 
@@ -59,6 +59,7 @@ export async function handleRequest(
             return;
         }
 
+        assertAllowedOrigin(req);
         // req.url is usually a path, not a full URL, so provide a base URL to parse it.
 
         let url: URL;

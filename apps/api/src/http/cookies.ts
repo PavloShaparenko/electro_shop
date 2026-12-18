@@ -62,7 +62,7 @@ export function createRefreshCookie(token: string, expiresAt: Date): string {
         `${REFRESH_COOKIE_NAME}=${encodeURIComponent(token)}`,
         "HttpOnly",
         `Path=${REFRESH_COOKIE_PATH}`,
-        "SameSite=Lax",
+        "SameSite=Strict",
         `Expires=${expiresAt.toUTCString()}`,
         `Max-Age=${maxAge}`,
     ];
@@ -81,7 +81,7 @@ export function clearRefreshCookie(): string {
         `${REFRESH_COOKIE_NAME}=`,
         "HttpOnly",
         `Path=${REFRESH_COOKIE_PATH}`,
-        "SameSite=Lax",
+        "SameSite=Strict",
         "Expires=Thu, 01 Jan 1970 00:00:00 GMT",
         "Max-Age=0",
     ];
@@ -114,7 +114,7 @@ export function createCartSessionCookie(
         `${CART_COOKIE_NAME}=${encodeURIComponent(token)}`,
         "HttpOnly",
         `Path=${CART_COOKIE_PATH}`,
-        "SameSite=Lax", //when will be deployed prod, i msut change this to strict ( because the front end will be on a different domain, so the cookie will not be sent to the API)
+        "SameSite=Lax", // Frontend and API share the same site via Nginx; Lax prevents cross-site POST while allowing top-level navigation
         `Expires=${expiresAt.toUTCString()}`,
         `Max-Age=${maxAge}`,
     ];

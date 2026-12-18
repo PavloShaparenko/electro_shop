@@ -7,3 +7,6 @@ storage/
 backup_before_import
 backup_before_import.sql
 SECURITY-REVIEW.md
+security-review-2.md
+backup*.sql
+*.dump

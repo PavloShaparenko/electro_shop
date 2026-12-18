@@ -1,6 +1,7 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 
 import env from "../config/env";
+import AppError from "../errors/AppError";
 
 export function applyCors(req: IncomingMessage, res: ServerResponse): boolean {
     const origin = req.headers.origin;
@@ -18,7 +19,7 @@ export function applyCors(req: IncomingMessage, res: ServerResponse): boolean {
 
         res.setHeader(
             "Access-Control-Allow-Methods",
-            "GET, POST,PUT, PATCH, DELETE, OPTIONS", //added put bacausse we have put method in admin routes
+            "GET, POST, PUT, PATCH, DELETE, OPTIONS", //added put bacausse we have put method in admin routes
         );
 
         res.setHeader(
@@ -41,4 +42,44 @@ export function applyCors(req: IncomingMessage, res: ServerResponse): boolean {
 
     // Normal requests continue through routing and their route handler.
     return false;
+}
+
+const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
+
+export function assertAllowedOrigin(req: IncomingMessage): void {
+    const method = (req.method ?? "GET").toUpperCase();
+    if (SAFE_METHODS.has(method)) {
+        return;
+    }
+
+    const fetchSite = req.headers["sec-fetch-site"];
+    if (fetchSite === "cross-site") {
+        throw new AppError(403, "CSRF_FORBIDDEN", "Cross-site request blocked");
+    }
+
+    const origin = req.headers.origin;
+    if (origin !== undefined) {
+        if (origin !== env.CORS_ORIGIN) {
+            throw new AppError(403, "CSRF_FORBIDDEN", "Origin not allowed");
+        }
+        return;
+    }
+
+    const referer = req.headers.referer;
+    if (referer && req.headers.cookie) {
+        let refererOrigin: string;
+        try {
+            refererOrigin = new URL(referer).origin;
+        } catch {
+            throw new AppError(403, "CSRF_FORBIDDEN", "Invalid referer");
+        }
+
+        if (refererOrigin !== env.CORS_ORIGIN) {
+            throw new AppError(
+                403,
+                "CSRF_FORBIDDEN",
+                "Referer origin not allowed",
+            );
+        }
+    }
 }
