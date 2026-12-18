@@ -12,8 +12,6 @@ import {
     deleteRefreshSessionByHash,
 } from "../db/refreshSessions";
 
-import { hashPassword, verifyPassword } from "../domain/password";
-
 import {
     createAccessToken,
     createRefreshToken,
@@ -26,7 +24,13 @@ export interface AuthResult {
     refreshToken: string;
     expiresAt: Date;
 }
-
+import env from "../config/env";
+import {
+    DUMMY_PASSWORD_HASH,
+    hashPassword,
+    isPasswordWithinByteLimit,
+    verifyPassword,
+} from "../domain/password";
 interface RegisterInput {
     email: string;
     password: string;
@@ -66,7 +70,7 @@ function validateRegisterInput(input: unknown): RegisterInput {
     if (
         typeof input.password !== "string" ||
         input.password.length < 8 ||
-        input.password.length > 128
+        !isPasswordWithinByteLimit(input.password)
     ) {
         return validationError();
     }
@@ -120,7 +124,7 @@ function validateLoginInput(input: unknown): {
     if (
         typeof input.password !== "string" ||
         input.password.length === 0 ||
-        input.password.length > 128
+        !isPasswordWithinByteLimit(input.password)
     ) {
         return validationError();
     }
@@ -148,8 +152,6 @@ function getRefreshTtlDays(): number {
     // Значение берётся из централизованного env.
     return refreshTtlDays;
 }
-
-import env from "../config/env";
 
 const refreshTtlDays = env.REFRESH_TTL_DAYS;
 
@@ -239,18 +241,16 @@ export async function login(input: unknown): Promise<AuthResult> {
 
     const user = await findUserByEmail(pool, data.email);
 
-    if (!user || !user.is_active) {
+    const hashToVerify = user ? user.password_hash : DUMMY_PASSWORD_HASH;
+    const passwordValid = await verifyPassword(data.password, hashToVerify);
+
+    if (!user || !user.is_active || !passwordValid) {
         throw new AppError(
             401,
             "INVALID_CREDENTIALS",
             "Invalid email or password",
         );
     }
-
-    const passwordValid = await verifyPassword(
-        data.password,
-        user.password_hash,
-    );
 
     if (!passwordValid) {
         throw new AppError(
