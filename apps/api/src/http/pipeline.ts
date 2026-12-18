@@ -108,7 +108,14 @@ export async function handleRequest(
         sendJson(res, response);
     } catch (error) {
         // Keep error formatting in one place so all routes return errors consistently.
-        if (!req.complete && !req.destroyed) {
+        if (error instanceof AppError && error.status === 413) {
+            if (!res.headersSent) {
+                res.setHeader("Connection", "close");
+            }
+            res.once("finish", () => {
+                if (!req.destroyed) req.destroy();
+            });
+        } else if (!req.complete && !req.destroyed) {
             //Read the rest in background so the error response can be sent.
             req.resume();
         }
@@ -116,8 +123,9 @@ export async function handleRequest(
         handleHttpError(error, res, requestId);
     } finally {
         // Log even when routing or a handler fails, including the total request time.
+        const safeUrl = (req.url ?? "/").replace(/[\r\n]/g, "");
         console.log(
-            `[${requestId}] ${req.method} ${req.url} - ${res.statusCode} - ${Date.now() - startedAt}ms`,
+            `[${requestId}] ${req.method} ${safeUrl} - ${res.statusCode} - ${Date.now() - startedAt}ms`,
         );
     }
 }

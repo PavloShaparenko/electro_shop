@@ -333,46 +333,31 @@ export async function mergeCartItemsDb(
     db: QueryExecutor,
     userCartId: number,
     guestCartId: number,
+    maxQty = 99,
 ): Promise<void> {
     await db.query(
         `
-      INSERT INTO cart_items (
-        cart_id,
-        variant_id,
-        qty
-      )
-
+      INSERT INTO cart_items (cart_id, variant_id, qty)
       SELECT
         $1,
         pv.id,
-        LEAST(gi.qty, pv.stock)
-
+        LEAST(gi.qty, pv.stock, $3)
       FROM cart_items gi
-
-      JOIN product_variants pv
-        ON pv.id = gi.variant_id
-
-      JOIN products p
-        ON p.id = pv.product_id
-
+      JOIN product_variants pv ON pv.id = gi.variant_id
+      JOIN products p ON p.id = pv.product_id
       WHERE gi.cart_id = $2
         AND pv.stock > 0
         AND p.status = 'active'
-
       ON CONFLICT (cart_id, variant_id)
-
       DO UPDATE SET
         qty = LEAST(
-          (
-            SELECT stock
-            FROM product_variants
-            WHERE id = EXCLUDED.variant_id
-          ),
-          cart_items.qty + EXCLUDED.qty
+          (SELECT stock FROM product_variants WHERE id = EXCLUDED.variant_id),
+          cart_items.qty + EXCLUDED.qty,
+          $3
         ),
         updated_at = NOW()
     `,
-        [userCartId, guestCartId],
+        [userCartId, guestCartId, maxQty],
     );
 }
 

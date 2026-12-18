@@ -50,6 +50,28 @@ function validateSlug(value: unknown): string {
     return slug;
 }
 
+function validateImageUrl(value: unknown): string {
+    const url = requiredString(value, "url", 2000);
+
+    if (url.startsWith("/")) {
+        if (!/^\/images\/[a-zA-Z0-9._/-]+$/.test(url) || url.includes("..")) {
+            invalid("Relative image url must start with /images/ and be safe");
+        }
+        return url;
+    }
+
+    let parsedUrl: URL;
+    try {
+        parsedUrl = new URL(url);
+    } catch {
+        invalid("url must be an absolute HTTP(S) URL or /images/... path");
+    }
+    if (parsedUrl.protocol !== "http:" && parsedUrl.protocol !== "https:") {
+        invalid("url must use HTTP or HTTPS");
+    }
+    return url;
+}
+
 function validateMoney(value: unknown, field: string): number {
     if (
         typeof value !== "number" ||
@@ -195,67 +217,73 @@ export async function updateProduct(rawId: string, raw: unknown) {
     const productId = positiveId(rawId, "id");
     if (!isObject(raw)) invalid();
 
-    const currentResult = await pool.query(
-        `SELECT category_id, brand_id, name, slug, description, status FROM products WHERE id = $1`,
-        [productId],
-    );
-    const current = currentResult.rows[0];
-    if (!current)
-        throw new AppError(404, "PRODUCT_NOT_FOUND", "Product not found");
+    const client = await pool.connect();
+    let transactionOpen = false;
+    try {
+        await client.query("BEGIN");
+        transactionOpen = true;
 
-    const name =
-        raw.name === undefined
-            ? current.name
-            : requiredString(raw.name, "name", 250);
-    const slug = raw.slug === undefined ? current.slug : validateSlug(raw.slug);
-    const categoryId =
-        raw.categoryId === undefined
-            ? Number(current.category_id)
-            : positiveId(raw.categoryId, "categoryId");
-    const brandId =
-        raw.brandId === undefined
-            ? current.brand_id === null
-                ? null
-                : Number(current.brand_id)
-            : raw.brandId === null || raw.brandId === ""
-              ? null
-              : positiveId(raw.brandId, "brandId");
-    const description =
-        raw.description === undefined
-            ? current.description
-            : nullableString(raw.description, "description", 20_000);
-    const status =
-        raw.status === undefined
-            ? current.status
-            : validateProductStatus(raw.status);
-
-    await assertCategoryAndBrand(categoryId, brandId);
-
-    if (status === "active") {
-        const variantCheck = await pool.query(
-            `
-                SELECT
-                    COUNT(*)::int AS variant_count,
-                    COUNT(*) FILTER (WHERE is_default)::int AS default_count
-                FROM product_variants
-                WHERE product_id = $1
-            `,
+        const currentResult = await client.query(
+            `SELECT category_id, brand_id, name, slug, description, status FROM products WHERE id = $1 FOR UPDATE`,
             [productId],
         );
-        if (
-            variantCheck.rows[0].variant_count < 1 ||
-            variantCheck.rows[0].default_count !== 1
-        ) {
-            throw new AppError(
-                409,
-                "DEFAULT_VARIANT_REQUIRED",
-                "An active product must have at least one variant and exactly one default variant",
-            );
-        }
-    }
+        const current = currentResult.rows[0];
+        if (!current)
+            throw new AppError(404, "PRODUCT_NOT_FOUND", "Product not found");
 
-    try {
-        const result = await pool.query(
+        const name =
+            raw.name === undefined
+                ? current.name
+                : requiredString(raw.name, "name", 250);
+        const slug =
+            raw.slug === undefined ? current.slug : validateSlug(raw.slug);
+        const categoryId =
+            raw.categoryId === undefined
+                ? Number(current.category_id)
+                : positiveId(raw.categoryId, "categoryId");
+        const brandId =
+            raw.brandId === undefined
+                ? current.brand_id === null
+                    ? null
+                    : Number(current.brand_id)
+                : raw.brandId === null || raw.brandId === ""
+                  ? null
+                  : positiveId(raw.brandId, "brandId");
+        const description =
+            raw.description === undefined
+                ? current.description
+                : nullableString(raw.description, "description", 20_000);
+        const status =
+            raw.status === undefined
+                ? current.status
+                : validateProductStatus(raw.status);
+
+        await assertCategoryAndBrand(categoryId, brandId);
+
+        if (status === "active") {
+            const variantCheck = await client.query(
+                `
+                    SELECT
+                        COUNT(*)::int AS variant_count,
+                        COUNT(*) FILTER (WHERE is_default)::int AS default_count
+                    FROM product_variants
+                    WHERE product_id = $1
+                `,
+                [productId],
+            );
+            if (
+                variantCheck.rows[0].variant_count < 1 ||
+                variantCheck.rows[0].default_count !== 1
+            ) {
+                throw new AppError(
+                    409,
+                    "DEFAULT_VARIANT_REQUIRED",
+                    "An active product must have at least one variant and exactly one default variant",
+                );
+            }
+        }
+
+        const result = await client.query(
             `
                 UPDATE products
                 SET category_id = $2,
@@ -269,6 +297,9 @@ export async function updateProduct(rawId: string, raw: unknown) {
             `,
             [productId, categoryId, brandId, name, slug, description, status],
         );
+        await client.query("COMMIT");
+        transactionOpen = false;
+
         const row = result.rows[0];
         return {
             id: Number(row.id),
@@ -282,7 +313,10 @@ export async function updateProduct(rawId: string, raw: unknown) {
             updatedAt: row.updated_at,
         };
     } catch (error) {
+        if (transactionOpen) await rollback(client);
         mapUniqueError(error, "slug");
+    } finally {
+        client.release();
     }
 }
 
@@ -484,16 +518,7 @@ export async function addProductImage(productIdRaw: string, raw: unknown) {
     const productId = positiveId(productIdRaw, "productId");
     if (!isObject(raw)) invalid();
 
-    const url = requiredString(raw.url, "url", 2000);
-    let parsedUrl: URL;
-    try {
-        parsedUrl = new URL(url);
-    } catch {
-        invalid("url must be an absolute HTTP or HTTPS URL");
-    }
-    if (parsedUrl.protocol !== "http:" && parsedUrl.protocol !== "https:") {
-        invalid("url must use HTTP or HTTPS");
-    }
+    const url = validateImageUrl(raw.url);
     const alt = nullableString(raw.alt, "alt", 500);
     const variantId =
         raw.variantId === undefined ||
@@ -502,58 +527,89 @@ export async function addProductImage(productIdRaw: string, raw: unknown) {
             ? null
             : positiveId(raw.variantId, "variantId");
 
-    const product = await pool.query(`SELECT id FROM products WHERE id = $1`, [
-        productId,
-    ]);
-    if (!product.rows[0])
-        throw new AppError(404, "PRODUCT_NOT_FOUND", "Product not found");
+    const client = await pool.connect();
+    let transactionOpen = false;
+    try {
+        await client.query("BEGIN");
+        transactionOpen = true;
 
-    if (variantId !== null) {
-        const variant = await pool.query(
-            `SELECT id FROM product_variants WHERE id = $1 AND product_id = $2`,
-            [variantId, productId],
+        const product = await client.query(
+            `SELECT id FROM products WHERE id = $1 FOR UPDATE`,
+            [productId],
         );
-        if (!variant.rows[0]) {
-            throw new AppError(
-                404,
-                "VARIANT_NOT_FOUND",
-                "Variant does not belong to this product",
+        if (!product.rows[0])
+            throw new AppError(404, "PRODUCT_NOT_FOUND", "Product not found");
+
+        if (variantId !== null) {
+            const variant = await client.query(
+                `SELECT id FROM product_variants WHERE id = $1 AND product_id = $2`,
+                [variantId, productId],
             );
+            if (!variant.rows[0]) {
+                throw new AppError(
+                    404,
+                    "VARIANT_NOT_FOUND",
+                    "Variant does not belong to this product",
+                );
+            }
         }
+
+        const duplicate = await client.query(
+            `
+                SELECT id
+                FROM product_images
+                WHERE url = $1
+                  AND product_id IS NOT DISTINCT FROM $2
+                  AND variant_id IS NOT DISTINCT FROM $3
+                LIMIT 1
+            `,
+            [url, variantId === null ? productId : null, variantId],
+        );
+        if (duplicate.rows[0]) {
+            throw new AppError(409, "IMAGE_EXISTS", "Image already exists");
+        }
+
+        const maxSort = await client.query(
+            `
+                SELECT COALESCE(MAX(sort_order), -1) + 1 AS next_sort
+                FROM product_images
+                WHERE ${variantId === null ? "product_id = $1 AND variant_id IS NULL" : "variant_id = $1 AND product_id IS NULL"}
+            `,
+            [variantId === null ? productId : variantId],
+        );
+        const result = await client.query(
+            `
+                INSERT INTO product_images (product_id, variant_id, url, alt, sort_order)
+                VALUES ($1, $2, $3, $4, $5)
+                RETURNING id, product_id, variant_id, url, alt, sort_order
+            `,
+            [
+                variantId === null ? productId : null,
+                variantId,
+                url,
+                alt,
+                maxSort.rows[0].next_sort,
+            ],
+        );
+
+        await client.query("COMMIT");
+        transactionOpen = false;
+
+        const row = result.rows[0];
+        return {
+            id: Number(row.id),
+            productId: row.product_id === null ? null : Number(row.product_id),
+            variantId: row.variant_id === null ? null : Number(row.variant_id),
+            url: row.url,
+            alt: row.alt,
+            sortOrder: row.sort_order,
+        };
+    } catch (error) {
+        if (transactionOpen) await rollback(client);
+        throw error;
+    } finally {
+        client.release();
     }
-
-    const maxSort = await pool.query(
-        `
-            SELECT COALESCE(MAX(sort_order), -1) + 1 AS next_sort
-            FROM product_images
-            WHERE ${variantId === null ? "product_id = $1 AND variant_id IS NULL" : "variant_id = $1 AND product_id IS NULL"}
-        `,
-        [variantId === null ? productId : variantId],
-    );
-
-    const result = await pool.query(
-        `
-            INSERT INTO product_images (product_id, variant_id, url, alt, sort_order)
-            VALUES ($1, $2, $3, $4, $5)
-            RETURNING id, product_id, variant_id, url, alt, sort_order
-        `,
-        [
-            variantId === null ? productId : null,
-            variantId,
-            url,
-            alt,
-            maxSort.rows[0].next_sort,
-        ],
-    );
-    const row = result.rows[0];
-    return {
-        id: Number(row.id),
-        productId: row.product_id === null ? null : Number(row.product_id),
-        variantId: row.variant_id === null ? null : Number(row.variant_id),
-        url: row.url,
-        alt: row.alt,
-        sortOrder: row.sort_order,
-    };
 }
 
 interface AttributeWriteInput {

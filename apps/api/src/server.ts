@@ -26,6 +26,13 @@ async function startServer(): Promise<void> {
 
             console.log(`${signal} received. Closing server...`);
 
+            const forceTimer = setTimeout(() => {
+                console.error("Forcing shutdown of remaining HTTP connections...");
+                server.closeAllConnections();
+                process.exit(1);
+            }, 8_000);
+            forceTimer.unref();
+
             server.close((error) => {
                 //not process.exit() because we want server to end all processes before exiting.
                 if (error) {
@@ -44,8 +51,12 @@ async function startServer(): Promise<void> {
                             dbError,
                         );
                         process.exitCode = 1;
+                    })
+                    .finally(() => {
+                        clearTimeout(forceTimer);
                     });
             });
+            server.closeIdleConnections();
         };
 
         process.once("SIGINT", () => shutdown("SIGINT"));

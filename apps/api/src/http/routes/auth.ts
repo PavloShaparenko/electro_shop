@@ -39,45 +39,55 @@ function createAuthResponse(
     };
 }
 
-// =========================================
+async function tryMergeGuestCart(
+    userId: number,
+    guestCartToken: string | null,
+    requestId: string,
+): Promise<boolean> {
+    if (!guestCartToken) {
+        return false;
+    }
+
+    try {
+        await mergeGuestCartIntoUser(userId, guestCartToken);
+        return true;
+    } catch (error) {
+        console.error(`[${requestId}] Guest cart merge failed:`, error);
+        return false;
+    }
+}
+
 // REGISTER
-// =========================================
 
 const registerHandler: RouteDefinition["handler"] = async (context) => {
     const result = await register(context.body);
 
-    const guestCartToken = getCartSessionCookie(context.req); //to remember the guest cart token from the cookie
-
-    if (guestCartToken) {
-        await mergeGuestCartIntoUser(result.user.id, guestCartToken);
-    }
-
-    const additionalCookies = guestCartToken ? [clearCartSessionCookie()] : [];
+    const merged = await tryMergeGuestCart(
+        result.user.id,
+        getCartSessionCookie(context.req),
+        context.requestId,
+    );
+    const additionalCookies = merged ? [clearCartSessionCookie()] : [];
 
     return createAuthResponse(result, 201, additionalCookies);
 };
 
-// =========================================
 // LOGIN + CART MERGE
-// =========================================
 
 const loginHandler: RouteDefinition["handler"] = async (context) => {
     const result = await login(context.body);
 
-    const guestCartToken = getCartSessionCookie(context.req);
-
-    if (guestCartToken) {
-        await mergeGuestCartIntoUser(result.user.id, guestCartToken);
-    }
-
-    const additionalCookies = guestCartToken ? [clearCartSessionCookie()] : [];
+    const merged = await tryMergeGuestCart(
+        result.user.id,
+        getCartSessionCookie(context.req),
+        context.requestId,
+    );
+    const additionalCookies = merged ? [clearCartSessionCookie()] : [];
 
     return createAuthResponse(result, 200, additionalCookies);
 };
 
-// =========================================
 // REFRESH
-// =========================================
 
 const refreshHandler: RouteDefinition["handler"] = async (context) => {
     const refreshToken = getRefreshCookie(context.req);
@@ -87,9 +97,7 @@ const refreshHandler: RouteDefinition["handler"] = async (context) => {
     return createAuthResponse(result, 200);
 };
 
-// =========================================
 // LOGOUT
-// =========================================
 
 const logoutHandler: RouteDefinition["handler"] = async (context) => {
     const refreshToken = getRefreshCookie(context.req);

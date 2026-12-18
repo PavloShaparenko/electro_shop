@@ -1,6 +1,6 @@
 import "dotenv/config";
 
-const readRequired = (name: string) => {
+const readRequired = (name: string): string => {
     const value = process.env[name];
 
     if (!value || value.trim() === "") {
@@ -11,10 +11,11 @@ const readRequired = (name: string) => {
 };
 
 const readPort = (name: string, fallback: number): number => {
-    const value = process.env[name];
+    const value = process.env[name]?.trim();
     if (!value) {
         return fallback;
     }
+
     const port = Number(value);
 
     if (!Number.isInteger(port) || port < 1 || port > 65535) {
@@ -29,9 +30,9 @@ const NodeEnv = process.env.NODE_ENV ?? "development";
 if (!["development", "production", "test"].includes(NodeEnv)) {
     throw new Error("invalid NODE_ENV");
 }
-const corsOriginValue = process.env.CORS_ORIGIN ?? "http://localhost:5173";
 
-const corsUrl = new URL(corsOriginValue); //checks clean orrigin with in the end or with / in the end. and also checks if it is valid url or not.
+const corsOriginValue = process.env.CORS_ORIGIN ?? "http://localhost:5173";
+const corsUrl = new URL(corsOriginValue);
 
 if (
     !["http:", "https:"].includes(corsUrl.protocol) ||
@@ -79,12 +80,12 @@ if (jwtAccessSecret.length < 32) {
 }
 
 const env = {
-    PORT: Number(process.env.PORT) || 3000,
+    PORT: readPort("PORT", 3000),
 
     NODE_ENV: NodeEnv as "development" | "production" | "test",
     CORS_ORIGIN: corsUrl.origin,
 
-    DB_HOST: process.env.DB_HOST || "localhost",
+    DB_HOST: process.env.DB_HOST?.trim() || "localhost",
     DB_PORT: readPort("DB_PORT", 5432),
     DB_NAME: readRequired("DB_NAME"),
     DB_USER: readRequired("DB_USER"),
@@ -95,9 +96,5 @@ const env = {
     REFRESH_TTL_DAYS: refreshTtlDays,
     COOKIE_SECURE: cookieSecure,
 };
-
-if (!env.DB_NAME || !env.DB_USER || !env.DB_PASSWORD) {
-    throw new Error("Database environment variables are missing");
-}
 
 export default env;
